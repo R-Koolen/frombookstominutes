@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Storytel Availability Report</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tablesort/5.3.0/tablesort.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tablesort/5.3.0/sorts/tablesort.number.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      color: #212529;
+      background: #f8f9fa;
+      margin: 0;
+      padding: 24px;
+    }
+
+    h1 { font-size: 1.6rem; margin-bottom: 4px; }
+    p.subtitle { color: #6c757d; margin-top: 0; margin-bottom: 20px; }
+
+    /* Summary bar */
+    .summary {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .summary-chip {
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .chip-total       { background: #dee2e6; color: #343a40; }
+    .chip-exact       { background: #d4edda; color: #155724; }
+    .chip-possible    { background: #fff3cd; color: #856404; }
+    .chip-none        { background: #f8d7da; color: #721c24; }
+    .chip-unavailable { background: #e2e3e5; color: #383d41; }
+
+    /* Filter button behaviour */
+    button.summary-chip {
+      font: inherit;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    button.summary-chip:hover { box-shadow: 0 0 0 3px rgba(0,0,0,.12); }
+    button.summary-chip.active { border-color: #495057; }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 8px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.1);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+    }
+    thead th {
+      background: #343a40;
+      color: #fff;
+      padding: 10px 12px;
+      text-align: left;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+    thead th[aria-sort]::after { content: " ↕"; opacity: .5; font-size: 11px; }
+    thead th[aria-sort="ascending"]::after  { content: " ↑"; opacity: 1; }
+    thead th[aria-sort="descending"]::after { content: " ↓"; opacity: 1; }
+
+    tbody tr { border-bottom: 1px solid #e9ecef; }
+    tbody td { padding: 8px 12px; vertical-align: top; }
+
+    /* Row colour coding */
+    tr.row-exact_match       { background: #d4edda; }
+    tr.row-possible_match    { background: #fff3cd; }
+    tr.row-no_match          { background: #f8d7da; }
+    tr.row-search_unavailable{ background: #e2e3e5; }
+
+    tbody tr:hover { filter: brightness(0.96); }
+
+    /* Status badge */
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-exact_match        { background: #28a745; color: #fff; }
+    .badge-possible_match     { background: #ffc107; color: #212529; }
+    .badge-no_match           { background: #dc3545; color: #fff; }
+    .badge-search_unavailable { background: #6c757d; color: #fff; }
+
+    /* Similarity cells */
+    td.sim { text-align: center; font-variant-numeric: tabular-nums; }
+
+    a { color: #0d6efd; }
+    .no-link { color: #adb5bd; }
+  </style>
+</head>
+<body>
+
+<h1>Storytel Availability Report</h1>
+<p class="subtitle">Generated from your Goodreads to-read shelf — click the buttons to filter by status, click column headers to sort.</p>
+
+<div class="summary">
+  <button class="summary-chip chip-total   filter-btn active" data-status="all"
+          onclick="filterTable(this)">{{ counts.total }} books — show all</button>
+  <button class="summary-chip chip-exact   filter-btn" data-status="exact_match"
+          onclick="filterTable(this)">✓ {{ counts.exact_match }} exact match{{ 'es' if counts.exact_match != 1 else '' }}</button>
+  <button class="summary-chip chip-possible filter-btn" data-status="possible_match"
+          onclick="filterTable(this)">~ {{ counts.possible_match }} possible match{{ 'es' if counts.possible_match != 1 else '' }}</button>
+  <button class="summary-chip chip-none    filter-btn" data-status="no_match"
+          onclick="filterTable(this)">✗ {{ counts.no_match }} not found</button>
+  {% if counts.search_unavailable > 0 %}
+  <button class="summary-chip chip-unavailable filter-btn" data-status="search_unavailable"
+          onclick="filterTable(this)">? {{ counts.search_unavailable }} unavailable</button>
+  {% endif %}
+</div>
+
+<div class="table-wrap">
+  <table id="results-table">
+    <thead>
+      <tr>
+        <th>Goodreads Title</th>
+        <th>Goodreads Author</th>
+        <th>ISBN</th>
+        <th>Storytel Title</th>
+        <th>Storytel Author</th>
+        <th data-sort-method="number">Author Sim %</th>
+        <th>Status</th>
+        <th>Link</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for book in results %}
+      <tr class="row-{{ book.match_status }}">
+        <td>{{ book.goodreads_title }}</td>
+        <td>{{ book.goodreads_author }}</td>
+        <td>{{ book.goodreads_isbn or '—' }}</td>
+        <td>{{ book.storytel_title or '—' }}</td>
+        <td>{{ book.storytel_author or '—' }}</td>
+        <td class="sim">{{ book.author_similarity }}</td>
+        <td><span class="badge badge-{{ book.match_status }}">{{ book.match_status | replace('_', ' ') }}</span></td>
+        <td>
+          {% if book.storytel_url %}
+            <a href="{{ book.storytel_url }}" target="_blank" rel="noopener">Open on Storytel</a>
+          {% else %}
+            <span class="no-link">—</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<script>
+  new Tablesort(document.getElementById("results-table"));
+
+  function filterTable(btn) {
+    const status = btn.dataset.status;
+    document.querySelectorAll('#results-table tbody tr').forEach(function(row) {
+      row.style.display =
+        (status === 'all' || row.classList.contains('row-' + status)) ? '' : 'none';
+    });
+    document.querySelectorAll('.filter-btn').forEach(function(b) {
+      b.classList.remove('active');
+    });
+    btn.classList.add('active');
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,6 @@
+output/
+goodreads_library_export.csv
+__pycache__/
+*.pyc
+.venv/
+venv/
