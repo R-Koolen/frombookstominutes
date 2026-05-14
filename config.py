@@ -39,6 +39,19 @@ PREFERRED_LANGUAGE = "nl"
 FALLBACK_LANGUAGES = []
 
 # ---------------------------------------------------------------------------
+# Title translation
+# ---------------------------------------------------------------------------
+
+# When True, Goodreads titles are translated to PREFERRED_LANGUAGE before
+# comparison with Storytel results. This allows matching Dutch slugs like
+# "china-in-tien-woorden" against the English title "China in Ten Words".
+# Uses Google Translate — requires internet access, no API key needed.
+ENABLE_TRANSLATION = True
+
+# Assumed language of your Goodreads titles (the translation source).
+TRANSLATION_SOURCE_LANGUAGE = "en"
+
+# ---------------------------------------------------------------------------
 # Search behaviour
 # ---------------------------------------------------------------------------
 
@@ -47,7 +60,7 @@ FALLBACK_LANGUAGES = []
 REQUEST_DELAY_SECONDS = 2.0
 
 # How many search result cards to evaluate per query pass.
-MAX_RESULTS_TO_CHECK = 5
+MAX_RESULTS_TO_CHECK = 20
 
 # Timeout (seconds) for Playwright to wait for search results to appear.
 SEARCH_TIMEOUT_SECONDS = 12
@@ -64,7 +77,7 @@ ENABLE_TITLE_ONLY_FALLBACK = True
 # ---------------------------------------------------------------------------
 EXACT_MATCH_TITLE_THRESHOLD = 85   # title similarity required for "exact_match"
 EXACT_MATCH_AUTHOR_THRESHOLD = 70  # author similarity required for "exact_match"
-POSSIBLE_MATCH_TITLE_THRESHOLD = 60  # title similarity floor for "possible_match"
+POSSIBLE_MATCH_TITLE_THRESHOLD = 45  # title similarity floor for "possible_match" (prefer false positive over false negative)
 
 # ---------------------------------------------------------------------------
 # File paths

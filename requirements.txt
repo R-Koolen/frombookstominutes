@@ -2,3 +2,4 @@ pandas>=1.5.0
 thefuzz[speedup]>=0.20.0
 Jinja2>=3.1.0
 playwright>=1.40.0
+deep-translator>=1.9.0

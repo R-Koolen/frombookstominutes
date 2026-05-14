@@ -73,7 +73,7 @@ class StorytelSearcher:
         if not PLAYWRIGHT_AVAILABLE or self._page is None:
             return []
 
-        return self._search_single_query(f"{title} {author}", language=PREFERRED_LANGUAGE)
+        return self._search_single_query(author, language=PREFERRED_LANGUAGE)
 
     def _search_single_query(self, query_str: str, language: str = "") -> list[dict]:
         """Navigate to one search URL, wait for results, return parsed candidates."""
